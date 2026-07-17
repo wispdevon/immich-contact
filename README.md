@@ -50,7 +50,17 @@ Features include:
 - Structured request and error logs with request IDs.
 - Local hot reload and production Docker deployment.
 
-![Generated contact sheet preview](docs/images/contact-sheet-preview.png)
+### Standard contact sheet
+
+The default style produces a compact, evenly cropped grid with the selected canvas and export settings.
+
+![Standard generated contact sheet preview](docs/images/standard-contact-sheet-preview.png)
+
+### Filmic contact sheet
+
+Filmic composition can be combined with continuous perforated film stock, black-and-white rendering, transparent PNG output, and dated edge markings.
+
+![Filmic generated contact sheet preview](docs/images/contact-sheet-preview.png)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
