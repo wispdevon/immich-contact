@@ -2,15 +2,25 @@ import express from 'express';
 import path from 'node:path';
 import { z } from 'zod';
 import { ImmichApiError, ImmichClient } from './immich.js';
+import { clientForRequest, ConnectionError, validateUserUrl, type ConnectionConfig } from './connection.js';
 import { createSheet } from './sheet.js';
 
 const env = z.object({
-  IMMICH_URL: z.string().url(),
-  IMMICH_API_KEY: z.string().min(1),
+  IMMICH_URL: z.string().url().optional(),
+  IMMICH_API_KEY: z.string().min(1).optional(),
   PORT: z.coerce.number().int().positive().default(3000),
-  MAX_ASSETS: z.coerce.number().int().positive().default(500)
+  MAX_ASSETS: z.coerce.number().int().positive().default(500),
+  ALLOW_USER_CONNECTIONS: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+  ALLOW_PRIVATE_IMMICH_URLS: z.enum(['true', 'false']).default('false').transform((value) => value === 'true')
+}).refine((value) => Boolean(value.IMMICH_URL) === Boolean(value.IMMICH_API_KEY), {
+  message: 'IMMICH_URL and IMMICH_API_KEY must be provided together'
 }).parse(process.env);
-const client = new ImmichClient(env.IMMICH_URL, env.IMMICH_API_KEY);
+const connectionConfig: ConnectionConfig = {
+  defaultUrl: env.IMMICH_URL,
+  defaultApiKey: env.IMMICH_API_KEY,
+  allowUserConnections: env.ALLOW_USER_CONNECTIONS,
+  allowPrivateUrls: env.ALLOW_PRIVATE_IMMICH_URLS
+};
 const app = express();
 const publicDir = path.resolve(process.cwd(), 'public');
 
@@ -34,8 +44,32 @@ app.use((req, res, next) => {
 app.use(express.static(publicDir));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
-app.get('/api/albums', async (_req, res, next) => {
+app.get('/api/connections/default', (_req, res) => res.json({
+  configured: Boolean(env.IMMICH_URL && env.IMMICH_API_KEY),
+  userConnections: env.ALLOW_USER_CONNECTIONS,
+  privateUrls: env.ALLOW_PRIVATE_IMMICH_URLS
+}));
+
+const connectionSchema = z.object({ url: z.string().url(), apiKey: z.string().min(1).max(512) });
+app.post('/api/connections/test', async (req, res, next) => {
   try {
+    if (!env.ALLOW_USER_CONNECTIONS) throw new ConnectionError('User connection profiles are disabled on this deployment', 403);
+    const input = connectionSchema.parse(req.body);
+    const url = await validateUserUrl(input.url, env.ALLOW_PRIVATE_IMMICH_URLS);
+    const profileClient = new ImmichClient(url, input.apiKey, false);
+    const user = await profileClient.currentUser();
+    const avatar = user.profileImagePath ? await profileClient.profileImage(user.id) : null;
+    if (avatar && avatar.data.length > 2_000_000) throw new Error('Immich profile image is too large');
+    res.json({
+      url, user: { id: user.id, name: user.name, email: user.email, avatarColor: user.avatarColor },
+      avatar: avatar ? `data:${avatar.contentType};base64,${avatar.data.toString('base64')}` : null
+    });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/albums', async (req, res, next) => {
+  try {
+    const client = await clientForRequest(req, connectionConfig);
     const albums = await client.albums();
     const timestamp = (album: (typeof albums)[number]) =>
       Date.parse(album.endDate || album.updatedAt || album.createdAt || '') || 0;
@@ -45,6 +79,7 @@ app.get('/api/albums', async (_req, res, next) => {
 
 app.get('/api/assets/:id/thumbnail', async (req, res, next) => {
   try {
+    const client = await clientForRequest(req, connectionConfig);
     const id = z.string().uuid().parse(req.params.id);
     const data = await client.thumbnail(id);
     res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400' }).send(data);
@@ -69,6 +104,7 @@ const sheetSchema = z.object({
 
 app.post('/api/sheets', async (req, res, next) => {
   try {
+    const client = await clientForRequest(req, connectionConfig);
     const input = sheetSchema.parse(req.body);
     const album = await client.album(input.albumId);
     const assets = album.assets.filter((asset) => asset.type === 'IMAGE');
@@ -99,7 +135,7 @@ app.post('/api/sheets', async (req, res, next) => {
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   const message = error instanceof z.ZodError ? error.issues[0]?.message : error instanceof Error ? error.message : 'Unexpected error';
-  const status = error instanceof z.ZodError ? 400 : error instanceof ImmichApiError ? 502 : 500;
+  const status = error instanceof z.ZodError ? 400 : error instanceof ConnectionError ? error.status : error instanceof ImmichApiError ? 502 : 500;
   console.error(JSON.stringify({
     level: 'error', event: 'request_error', requestId: res.locals.requestId,
     method: _req.method, path: _req.path, status, errorType: error instanceof Error ? error.name : typeof error,

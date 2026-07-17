@@ -7,11 +7,12 @@ This Privacy Policy explains how Immich Contact Sheet handles information when y
 ## 1. Information We Process
 
 - Immich Data: Album names, dates, identifiers, asset counts, asset identifiers, and image thumbnails requested from the configured Immich server.
-- Configuration Data: The Immich server URL, API key, server port, and generation limits configured by the operator.
+- Configuration Data: The Immich server URL, API key, server port, and generation limits configured by the operator or entered by a visitor.
+- Profile Data: For visitor profiles, the Immich user's identifier, display name, email address, avatar color, profile image, server URL, encrypted credentials, and optional passkey credential identifier.
 - Generation Settings: Selected album, layout, color mode, background, image format, output width, and spacing.
 - Operational Data: Request identifiers, paths, response status, duration, album identifiers, asset counts, output dimensions and size, and error details used for troubleshooting.
 
-Immich Contact Sheet does not provide user accounts and does not intentionally collect names, email addresses, advertising identifiers, or payment details.
+Immich Contact Sheet does not provide hosted accounts, advertising profiles, or payment features. When visitor profiles are enabled, it processes the name, email address, and profile image returned by that visitor's Immich server solely to identify the saved connection.
 
 ## 2. How We Use Information
 
@@ -30,7 +31,7 @@ Immich and infrastructure providers may retain source photos, thumbnails, caches
 
 ## 4. Cookies and Tracking
 
-Immich Contact Sheet does not set application cookies and does not include advertising trackers, retargeting pixels, cross-site tracking, or marketing profile tools. Browser-native storage used for temporary image previews is limited to the active page session.
+Immich Contact Sheet does not set application cookies and does not include advertising trackers, retargeting pixels, cross-site tracking, or marketing profile tools. Temporary image previews are limited to the active page session. Saved connection profiles use browser IndexedDB and may request persistent-storage treatment from the browser.
 
 An operator, reverse proxy, hosting provider, or modified deployment may add separate cookies, analytics, or monitoring and should disclose those practices independently.
 
@@ -48,7 +49,9 @@ Operators may disclose information to service providers that help host, secure, 
 
 ## 7. Data Security
 
-The Immich API key is kept on the server and is not sent to browser code. Operators should use a least-privilege, read-only API key; HTTPS; restricted network access; protected environment files; and appropriate log access controls.
+Operator-configured Immich API keys are kept on the server. Visitor-provided API keys are encrypted at rest in browser IndexedDB using AES-GCM and are sent to the application server only when it proxies an authenticated request to the selected Immich server. Device-protected profiles use a non-extractable browser key. Passkey-protected profiles use WebAuthn PRF output to derive the encryption key; the passkey itself does not store the API key.
+
+Profile names, email addresses, server URLs, and profile images are stored unencrypted in IndexedDB so the profile picker can display them before unlock. Public deployments should require HTTPS and keep private-network connections disabled. API keys are excluded from application logs.
 
 No transmission, storage, or processing method is completely secure. Anyone operating the Service is responsible for securing the host, container runtime, reverse proxy, Immich deployment, backups, and logs.
 
@@ -56,7 +59,7 @@ No transmission, storage, or processing method is completely secure. Anyone oper
 
 Depending on applicable law and the deployment, you may have rights to access, correct, delete, restrict, or obtain a copy of information associated with you. Contact the operator of the deployment you use. The upstream project does not have access to independently operated instances.
 
-You can remove a generated download from your device, close the page to release its temporary preview, and ask the operator to review or delete applicable operational logs.
+You can delete an individual saved profile from the profile picker, clear the site's browser data to remove all local profiles and keys, remove a generated download from your device, close the page to release its temporary preview, and ask the operator to review or delete applicable operational logs.
 
 ## 9. Children's Privacy
 

@@ -34,7 +34,7 @@
 
 Immich Contact Sheet is a focused, self-hosted companion for [Immich](https://immich.app). It reads albums and thumbnails through a least-privilege API key, lays the selected images onto a configurable sheet, and lets you inspect the finished result before downloading it as JPEG or PNG.
 
-It is intentionally separate from the Immich server: there is no database, no account system, and no generated-image storage. Album dates, covers, and metadata come from Immich; composition happens in memory.
+It is intentionally separate from the Immich server. Album dates, covers, and metadata come from Immich; composition happens in memory. A deployment can use one operator-configured server, or let visitors save encrypted connection profiles in their own browser.
 
 Features include:
 
@@ -48,6 +48,8 @@ Features include:
 - In-page preview before download.
 - Metadata fallback warnings for incomplete Immich assets.
 - Structured request and error logs with request IDs.
+- Multiple browser-persistent Immich profiles with server URL, account identity, and profile image.
+- AES-GCM encrypted API keys with optional passkey-protected unlock.
 - Local hot reload and production Docker deployment.
 
 ### Standard contact sheet
@@ -91,7 +93,7 @@ True-to-ratio and filmic generation report how many assets are missing dimension
 
 - Node.js 20 or newer
 - An accessible Immich server
-- An Immich API key with `album.read`, `asset.read`, and `asset.view` permissions
+- An Immich API key with `album.read`, `asset.read`, `asset.view`, `user.read`, and `userProfileImage.read` permissions
 
 Create the key from **Immich → Account settings → API Keys**. Use a dedicated read-only key rather than an administrative key.
 
@@ -116,7 +118,7 @@ Create the key from **Immich → Account settings → API Keys**. Use a dedicate
    cp .env.example .env
    ```
 
-4. Set `IMMICH_URL` and `IMMICH_API_KEY` in `.env`.
+4. Set `IMMICH_URL` and `IMMICH_API_KEY` in `.env`, or enable visitor profiles with `ALLOW_USER_CONNECTIONS=true`.
 
 5. Start the hot-reloading development server:
 
@@ -126,7 +128,7 @@ Create the key from **Immich → Account settings → API Keys**. Use a dedicate
 
 6. Open [http://localhost:4001](http://localhost:4001).
 
-Never commit `.env` or expose the Immich API key to browser code. All authenticated Immich traffic is handled by the server.
+Never commit `.env`. Operator credentials remain server-side. Visitor-provided credentials are encrypted in that visitor's browser and sent only to this application's proxy for authenticated Immich requests.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -138,6 +140,12 @@ Never commit `.env` or expose the Immich API key to browser code. All authentica
 4. Generate the preview.
 5. Review metadata warnings and the completed sheet.
 6. Download the existing preview without rendering it again.
+
+### Connection profiles
+
+Select the profile control in the header to add one or more Immich servers. After verifying the URL and API key, the app retrieves the current Immich user's name and profile image and saves the profile in IndexedDB. The API key is encrypted with a non-extractable AES-GCM device key before it is stored.
+
+“Add passkey” replaces device-key protection with a key derived through the WebAuthn PRF extension. The passkey does **not** contain the API key: it unlocks the encrypted record held in IndexedDB. Passkey protection therefore requires a browser and authenticator that support WebAuthn PRF, and clearing site data removes the encrypted profile. Browsers may sync the passkey, but this version does not sync its encrypted profile record between devices.
 
 ### Scripts
 
@@ -157,6 +165,8 @@ See [.env.example](.env.example) for the supported variables.
 - `IMMICH_API_KEY`: Read-only key for albums, asset search, and thumbnails.
 - `PORT`: Server port; the example uses `4001`.
 - `MAX_ASSETS`: Maximum images accepted for one generated sheet.
+- `ALLOW_USER_CONNECTIONS`: Allow visitors to submit and locally save their own server URL and API key. Disabled by default.
+- `ALLOW_PRIVATE_IMMICH_URLS`: Permit private-network URLs and HTTP for trusted self-hosted deployments. Keep disabled on a public host.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -182,6 +192,7 @@ src/                 Express server, Immich client, and sheet generator
 public/              Browser interface and static assets
 test/                Grid calculation tests
 docs/images/         README screenshots
+migrations/          Cloudflare D1-compatible future sync schema
 Dockerfile           Production container image
 compose.yaml         Docker Compose deployment
 ```
@@ -193,14 +204,22 @@ Core files:
 - [src/sheet.ts](src/sheet.ts): image orientation, fitting, and composition.
 - [src/grid.ts](src/grid.ts): automatic and fixed grid calculations.
 - [public/app.js](public/app.js): album selection, preview, warnings, and download flow.
+- [public/profile-store.js](public/profile-store.js): IndexedDB persistence, encryption, and optional passkey unlock.
+- [src/connection.ts](src/connection.ts): per-request connections and public-host URL restrictions.
 
 Immich v3 removed assets from album responses, so this project retrieves album contents through `POST /search/metadata` with EXIF data enabled.
+
+### Cloudflare path
+
+The profile model is prepared for a future Cloudflare deployment: [`wrangler.jsonc`](wrangler.jsonc) declares a D1 binding and [`migrations/0001_connection_profiles.sql`](migrations/0001_connection_profiles.sql) stores only encrypted credential payloads for optional cross-device sync. The current release intentionally keeps profiles local and does not upload them to D1.
+
+The image renderer uses Sharp and Express, so it is suited to Node or a Cloudflare Container rather than a plain Workers runtime. A future Workers/Pages edge layer can serve the UI and D1 profile API while delegating image composition to the container. See [docs/cloudflare.md](docs/cloudflare.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Privacy
 
-Contact sheets are composed in memory and returned to the browser. The application does not save generated sheets to disk or a database. Operational logs include request and album identifiers but exclude the Immich API key and image content.
+Contact sheets are composed in memory and returned to the browser. The application does not save generated sheets to disk or a database. Saved profiles remain in browser IndexedDB; API keys are encrypted at rest. Operational logs include request and album identifiers but exclude the Immich API key and image content.
 
 Read the full [Privacy Policy](PRIVACY.md). Deployment operators remain responsible for environment secrets, TLS, network access, infrastructure logs, and their Immich server.
 
@@ -213,6 +232,9 @@ Read the full [Privacy Policy](PRIVACY.md). Deployment operators remain responsi
 - [x] Preview-before-download workflow
 - [x] Album dates and cover thumbnails
 - [x] True-to-ratio and filmic composition
+- [x] Encrypted, browser-persistent connection profiles
+- [x] Optional passkey-protected profile unlock
+- [ ] Optional encrypted cross-device profile sync through Cloudflare D1
 - [ ] Optional filenames and capture dates beneath frames
 - [ ] PDF and multi-page sheets
 - [ ] Saved presets

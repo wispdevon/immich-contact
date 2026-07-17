@@ -16,6 +16,13 @@ export type Asset = {
   exifInfo?: { orientation?: string | null } | null;
 };
 export type AlbumDetail = Album & { assets: Asset[] };
+export type ImmichUser = {
+  id: string;
+  name: string;
+  email: string;
+  avatarColor?: string;
+  profileImagePath?: string;
+};
 
 export class ImmichApiError extends Error {
   constructor(
@@ -27,7 +34,7 @@ export class ImmichApiError extends Error {
 
 export class ImmichClient {
   private readonly apiRoot: string;
-  constructor(url: string, private readonly apiKey: string) {
+  constructor(url: string, private readonly apiKey: string, private readonly allowRedirects = true) {
     this.apiRoot = `${url.replace(/\/$/, '').replace(/\/api$/, '')}/api`;
   }
 
@@ -35,7 +42,7 @@ export class ImmichClient {
     const response = await fetch(`${this.apiRoot}${path}`, {
       ...init,
       headers: { 'x-api-key': this.apiKey, accept: 'application/json', ...init.headers },
-      redirect: 'follow',
+      redirect: this.allowRedirects ? 'follow' : 'error',
       signal: AbortSignal.timeout(30_000)
     });
     if (!response.ok) {
@@ -51,6 +58,23 @@ export class ImmichClient {
 
   async albums(): Promise<Album[]> {
     return (await (await this.request('/albums')).json()) as Album[];
+  }
+
+  async currentUser(): Promise<ImmichUser> {
+    return (await (await this.request('/users/me')).json()) as ImmichUser;
+  }
+
+  async profileImage(userId: string): Promise<{ data: Buffer; contentType: string } | null> {
+    try {
+      const response = await this.request(`/users/${encodeURIComponent(userId)}/profile-image`);
+      return {
+        data: Buffer.from(await response.arrayBuffer()),
+        contentType: response.headers.get('content-type') || 'image/jpeg'
+      };
+    } catch (error) {
+      if (error instanceof ImmichApiError && error.status === 404) return null;
+      throw error;
+    }
   }
 
   async album(id: string): Promise<AlbumDetail> {
