@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151512">
+  <title>Immich Contact Sheet</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="Contact Sheet home"><span class="mark">CS</span><span>Contact Sheet</span></a>
+    <span class="connection"><i></i> Immich connected</span>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">Immich companion</p>
+      <h1>Your album,<br><em>laid out.</em></h1>
+      <p class="lede">Turn an Immich album into a clean, downloadable contact sheet in a few deliberate choices.</p>
+    </section>
+
+    <form id="sheet-form">
+      <section class="panel album-panel">
+        <div class="step">01</div>
+        <div class="field-body">
+          <label for="album">Choose an album</label>
+          <div class="select-wrap">
+            <select id="album" name="albumId" required><option value="">Loading your albums…</option></select>
+          </div>
+          <p id="album-meta" class="hint">Connecting to Immich</p>
+        </div>
+        <div class="album-cover" id="album-cover" hidden>
+          <img id="album-thumbnail" alt="">
+        </div>
+      </section>
+
+      <section class="options-grid">
+        <div class="panel option-panel">
+          <div class="step">02</div>
+          <fieldset>
+            <legend>Grid</legend>
+            <div class="segmented">
+              <label><input type="radio" name="layout" value="auto" checked><span>Auto</span></label>
+              <label><input type="radio" name="layout" value="fixed"><span>Fixed</span></label>
+            </div>
+            <div class="dimensions" id="dimensions" aria-hidden="true">
+              <label>Columns<input name="columns" type="number" min="1" max="50" value="5"></label>
+              <span>×</span>
+              <label>Rows<input name="rows" type="number" min="1" max="100" placeholder="Auto"></label>
+            </div>
+            <p class="hint">Auto creates the most balanced grid.</p>
+          </fieldset>
+        </div>
+        <div class="panel option-panel">
+          <div class="step">03</div>
+          <fieldset>
+            <legend>Appearance</legend>
+            <div class="segmented">
+              <label><input type="radio" name="mode" value="color" checked><span>Color</span></label>
+              <label><input type="radio" name="mode" value="grayscale"><span>B&amp;W</span></label>
+            </div>
+            <div class="swatches">
+              <span>Canvas</span>
+              <label title="Warm white"><input type="radio" name="background" value="white" checked><i class="white"></i></label>
+              <label title="Black"><input type="radio" name="background" value="black"><i class="black"></i></label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="panel option-panel">
+          <div class="step">04</div>
+          <fieldset>
+            <legend>Output</legend>
+            <div class="segmented">
+              <label><input type="radio" name="format" value="jpeg" checked><span>JPEG</span></label>
+              <label><input type="radio" name="format" value="png"><span>PNG</span></label>
+            </div>
+            <label class="range-label">Width <output id="width-value">2400 px</output><input name="width" type="range" min="1200" max="4800" step="400" value="2400"></label>
+            <input name="gap" type="hidden" value="16">
+          </fieldset>
+        </div>
+      </section>
+
+      <div class="action-row">
+        <p id="status" role="status">Ready when you are.</p>
+        <button type="submit" id="generate"><span>Generate preview</span><b>→</b></button>
+      </div>
+      <section class="preview-panel" id="preview-panel" hidden aria-live="polite">
+        <div class="preview-heading">
+          <div><p class="eyebrow">Your contact sheet</p><h2>Ready to download.</h2><p id="preview-meta" class="hint"></p></div>
+          <a id="download" class="download-button" href="#" download><span>Download image</span><b>↓</b></a>
+        </div>
+        <div class="preview-canvas"><img id="preview-image" alt="Generated album contact sheet"></div>
+      </section>
+    </form>
+  </main>
+  <footer>Made for your private photo library <span>•</span> Images stay between this app and Immich <span>•</span> <a href="https://github.com/wispdevon/immich-contact/blob/main/PRIVACY.md">Privacy</a></footer>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

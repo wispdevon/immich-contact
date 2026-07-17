@@ -1,0 +1,10 @@
+services:
+  contact-sheet:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "4001:3000"
+    environment:
+      IMMICH_URL: ${IMMICH_URL:-http://immich-server:2283}
+      IMMICH_API_KEY: ${IMMICH_API_KEY}
+      MAX_ASSETS: ${MAX_ASSETS:-500}
