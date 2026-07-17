@@ -8,6 +8,10 @@
   [![TypeScript][typescript-shield]][typescript-url]
   [![Immich][immich-shield]][immich-url]
 
+  <p>
+    <a href="https://sheets.devonlabs.space/"><img src="https://img.shields.io/badge/Try_it_live-Bring_your_own_API_key-caff3d?style=for-the-badge&labelColor=151512" alt="Try Immich Contact Sheet live with your own API key"></a>
+  </p>
+
   [Explore the code](https://github.com/wispdevon/immich-contact) · [Report a bug](https://github.com/wispdevon/immich-contact/issues) · [Request a feature](https://github.com/wispdevon/immich-contact/issues)
 </div>
 
@@ -180,6 +184,10 @@ docker compose logs -f contact-sheet
 ```
 
 Open [http://localhost:4001](http://localhost:4001).
+
+The Compose deployment starts in visitor-profile mode when `IMMICH_URL` and `IMMICH_API_KEY` are unset. Set both variables to also provide a server-default profile. Never set only one of them.
+
+For a reverse proxy running on the Docker host, proxy to `http://127.0.0.1:4001`. To expose the port only on loopback, set `HOST_BIND=127.0.0.1` in `.env` before starting Compose. If the reverse proxy itself runs in Docker, attach it to the same network and proxy to `http://contact-sheet:3000` instead of `localhost:4001`.
 
 If the app is not attached to Immich's Docker network, `IMMICH_URL` must be reachable from inside the container. `localhost` inside one container does not refer to another container or the Docker host.
 

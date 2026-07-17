@@ -33,7 +33,7 @@ function filmStockSvg(width: number, height: number, size: '135-perf' | '135-no-
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
     <rect width="100%" height="100%" rx="3" fill="#201b14" fill-opacity=".82"/>
     ${registrationMarks}
-    <text x="${width - 10}" y="${Math.max(11, edge - 5)}" text-anchor="end" font-family="monospace" font-size="10" letter-spacing="1.4" fill="#e8b342">${label}</text>
+    <text x="${width - 10}" y="${Math.max(11, edge - 5)}" text-anchor="end" font-family="DejaVu Sans Mono" font-size="10" letter-spacing="1.4" fill="#e8b342">${label}</text>
   </svg>`);
 }
 

@@ -5,9 +5,14 @@ import { ImmichApiError, ImmichClient } from './immich.js';
 import { clientForRequest, ConnectionError, validateUserUrl, type ConnectionConfig } from './connection.js';
 import { createSheet } from './sheet.js';
 
+const optionalEnvironmentString = (schema: z.ZodString) => z.preprocess(
+  (value) => typeof value === 'string' && value.trim() === '' ? undefined : value,
+  schema.optional()
+);
+
 const env = z.object({
-  IMMICH_URL: z.string().url().optional(),
-  IMMICH_API_KEY: z.string().min(1).optional(),
+  IMMICH_URL: optionalEnvironmentString(z.string().url()),
+  IMMICH_API_KEY: optionalEnvironmentString(z.string().min(1)),
   PORT: z.coerce.number().int().positive().default(3000),
   MAX_ASSETS: z.coerce.number().int().positive().default(500),
   ALLOW_USER_CONNECTIONS: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),

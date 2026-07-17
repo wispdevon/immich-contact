@@ -3,10 +3,16 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "4001:3000"
+      - "${HOST_BIND:-0.0.0.0}:4001:3000"
     environment:
-      IMMICH_URL: ${IMMICH_URL:-http://immich-server:2283}
-      IMMICH_API_KEY: ${IMMICH_API_KEY}
+      IMMICH_URL: ${IMMICH_URL:-}
+      IMMICH_API_KEY: ${IMMICH_API_KEY:-}
       MAX_ASSETS: ${MAX_ASSETS:-500}
-      ALLOW_USER_CONNECTIONS: ${ALLOW_USER_CONNECTIONS:-false}
+      ALLOW_USER_CONNECTIONS: ${ALLOW_USER_CONNECTIONS:-true}
       ALLOW_PRIVATE_IMMICH_URLS: ${ALLOW_PRIVATE_IMMICH_URLS:-false}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
