@@ -60,8 +60,11 @@ const sheetSchema = z.object({
   format: z.enum(['jpeg', 'png']).default('jpeg'),
   width: z.number().int().min(600).max(8000).default(2400),
   gap: z.number().int().min(0).max(100).default(16),
-  background: z.enum(['white', 'black']).default('white'),
-  method: z.enum(['default', 'true-ratio', 'filmic']).default('default')
+  background: z.enum(['white', 'gray', 'black']).default('white'),
+  method: z.enum(['default', 'true-ratio', 'filmic']).default('default'),
+  base: z.enum(['plain', 'film-stock']).default('plain'),
+  filmSize: z.enum(['135-perf', '135-no-perf', '120']).default('135-perf'),
+  filmDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()
 });
 
 app.post('/api/sheets', async (req, res, next) => {

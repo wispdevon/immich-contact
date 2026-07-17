@@ -12,6 +12,7 @@ const previewMeta = document.querySelector('#preview-meta');
 const dimensions = document.querySelector('#dimensions');
 const width = form.elements.width;
 const widthValue = document.querySelector('#width-value');
+const filmControls = document.querySelector('#film-controls');
 let albums = [];
 let previewUrl;
 
@@ -41,6 +42,10 @@ form.elements.layout.forEach((input) => input.addEventListener('change', () => {
   dimensions.classList.toggle('active', fixed);
   dimensions.setAttribute('aria-hidden', String(!fixed));
 }));
+form.elements.base.forEach((input) => input.addEventListener('change', () => {
+  filmControls.hidden = form.elements.base.value !== 'film-stock';
+}));
+form.elements.filmDate.value = new Date().toISOString().slice(0, 10);
 width.addEventListener('input', () => { widthValue.textContent = `${width.value} px`; });
 albumSelect.addEventListener('change', () => {
   const album = albums.find((item) => item.id === albumSelect.value);
@@ -68,6 +73,7 @@ form.addEventListener('submit', async (event) => {
     payload.columns = payload.columns ? Number(payload.columns) : undefined;
     payload.rows = payload.rows ? Number(payload.rows) : undefined;
   } else { delete payload.columns; delete payload.rows; }
+  if (payload.base !== 'film-stock') { delete payload.filmSize; delete payload.filmDate; }
   try {
     const response = await fetch('/api/sheets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
     if (!response.ok) { const body = await response.json(); throw new Error(body.error || 'Generation failed'); }

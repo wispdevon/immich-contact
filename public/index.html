@@ -74,7 +74,20 @@
             <div class="swatches">
               <span>Canvas</span>
               <label title="Warm white"><input type="radio" name="background" value="white" checked><i class="white"></i></label>
+              <label title="Middle gray"><input type="radio" name="background" value="gray"><i class="gray"></i></label>
               <label title="Black"><input type="radio" name="background" value="black"><i class="black"></i></label>
+            </div>
+            <div class="base-choice">
+              <span>Base</span>
+              <div class="segmented">
+                <label><input type="radio" name="base" value="plain" checked><span>Plain</span></label>
+                <label><input type="radio" name="base" value="film-stock"><span>Film stock</span></label>
+              </div>
+            </div>
+            <div class="film-controls" id="film-controls" hidden>
+              <label>Style<select name="filmSize"><option value="135-perf">135 — with perfs</option><option value="135-no-perf">135 — no perfs</option><option value="120">120</option></select></label>
+              <label>Edge date<input name="filmDate" type="date"></label>
+              <p class="hint">PNG keeps the canvas transparent. JPEG flattens it onto the selected canvas.</p>
             </div>
           </fieldset>
         </div>

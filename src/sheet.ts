@@ -9,9 +9,33 @@ export type SheetOptions = {
   format: 'jpeg' | 'png';
   width: number;
   gap: number;
-  background: 'white' | 'black';
+  background: 'white' | 'gray' | 'black';
   method: 'default' | 'true-ratio' | 'filmic';
+  base: 'plain' | 'film-stock';
+  filmSize: '135-perf' | '135-no-perf' | '120';
+  filmDate?: string;
 };
+
+function filmStockSvg(width: number, height: number, size: '135-perf' | '135-no-perf' | '120', date?: string): Buffer {
+  const is135 = size !== '120';
+  const edge = is135 ? Math.round(height * 0.14) : Math.round(height * 0.09);
+  const holeCount = Math.max(4, Math.floor(width / 70));
+  const registrationMarks = size === '135-perf'
+    ? Array.from({ length: holeCount }, (_, index) => {
+        const x = Math.round(12 + index * ((width - 32) / Math.max(1, holeCount - 1)));
+        return `<rect x="${x}" y="6" width="24" height="${Math.max(7, edge - 12)}" rx="3" fill="#eee9da" fill-opacity=".92"/><rect x="${x}" y="${height - edge + 6}" width="24" height="${Math.max(7, edge - 12)}" rx="3" fill="#eee9da" fill-opacity=".92"/>`;
+      }).join('')
+    : size === '120'
+      ? `<circle cx="13" cy="13" r="4" fill="#eee9da"/><circle cx="${width - 13}" cy="13" r="4" fill="#eee9da"/><circle cx="13" cy="${height - 13}" r="4" fill="#eee9da"/><circle cx="${width - 13}" cy="${height - 13}" r="4" fill="#eee9da"/>`
+      : '';
+  const stockLabel = is135 ? '135' : '120';
+  const label = date ? `${stockLabel}  ${date}` : stockLabel;
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+    <rect width="100%" height="100%" rx="3" fill="#201b14" fill-opacity=".82"/>
+    ${registrationMarks}
+    <text x="${width - 10}" y="${Math.max(11, edge - 5)}" text-anchor="end" font-family="monospace" font-size="10" letter-spacing="1.4" fill="#e8b342">${label}</text>
+  </svg>`);
+}
 
 export async function createSheet(
   assets: Asset[],
@@ -21,9 +45,11 @@ export async function createSheet(
   const { columns, rows } = calculateGrid(assets.length, options.columns, options.rows);
   const cellWidth = Math.floor((options.width - options.gap * (columns + 1)) / columns);
   if (cellWidth < 48) throw new Error('The grid is too dense for the selected output width');
-  const cellHeight = Math.round(cellWidth * 0.75);
+  const cellHeight = options.base === 'film-stock'
+    ? Math.round(cellWidth * (options.filmSize !== '120' ? 0.72 : 1.04))
+    : Math.round(cellWidth * 0.75);
   const height = options.gap * (rows + 1) + cellHeight * rows;
-  const background = options.background === 'black' ? '#090909' : '#f5f3ee';
+  const background = options.background === 'black' ? '#090909' : options.background === 'gray' ? '#777777' : '#f5f3ee';
   let metadataWarnings = 0;
 
   // A modest worker pool avoids flooding Immich on large albums.
@@ -39,31 +65,70 @@ export async function createSheet(
 
       const thumbnail = await getThumbnail(asset.id);
       let image = sharp(thumbnail).rotate();
-      if (options.method === 'filmic' && hasDimensions && hasOrientation) {
+      if (options.method === 'filmic') {
+        const thumbnailMetadata = await sharp(thumbnail).metadata();
         const orientation = Number(asset.exifInfo?.orientation);
         const swapsAxes = [5, 6, 7, 8].includes(orientation);
-        const displayWidth = swapsAxes ? Number(asset.height) : Number(asset.width);
-        const displayHeight = swapsAxes ? Number(asset.width) : Number(asset.height);
+        // Immich previews are normally already oriented. Their actual pixel dimensions are
+        // the safest fallback when the source asset has no EXIF orientation tag.
+        const displayWidth = hasOrientation && hasDimensions
+          ? (swapsAxes ? Number(asset.height) : Number(asset.width))
+          : Number(thumbnailMetadata.width);
+        const displayHeight = hasOrientation && hasDimensions
+          ? (swapsAxes ? Number(asset.width) : Number(asset.height))
+          : Number(thumbnailMetadata.height);
         if (displayHeight > displayWidth) {
           // Auto-orient first, then turn the upright portrait frame sideways like a film strip.
           image = sharp(await image.toBuffer()).rotate(90);
         }
       }
-      image = image.resize(cellWidth, cellHeight, {
+      const filmEdge = options.base === 'film-stock'
+        ? Math.round(cellHeight * (options.filmSize !== '120' ? 0.14 : 0.09))
+        : 0;
+      const imageInset = options.base === 'film-stock' ? Math.max(4, Math.round(cellWidth * 0.018)) : 0;
+      image = image.resize(cellWidth - imageInset * 2, cellHeight - filmEdge * 2, {
         fit: options.method === 'default' ? 'cover' : 'contain',
-        background
+        background: options.base === 'film-stock' ? { r: 0, g: 0, b: 0, alpha: 0 } : background
       });
       if (options.mode === 'grayscale') image = image.grayscale();
-      processed[index] = await image.jpeg({ quality: 88 }).toBuffer();
+      processed[index] = await (options.base === 'film-stock'
+        ? image.png({ compressionLevel: 6 })
+        : image.jpeg({ quality: 88 })).toBuffer();
     }
   }));
 
-  const composites = processed.map((input, index) => ({
-    input,
-    left: options.gap + (index % columns) * (cellWidth + options.gap),
-    top: options.gap + Math.floor(index / columns) * (cellHeight + options.gap)
-  }));
-  let output = sharp({ create: { width: options.width, height, channels: 3, background } }).composite(composites);
+  const continuousStock = options.base === 'film-stock' && options.filmSize === '135-perf'
+    ? Array.from({ length: rows }, (_, row) => {
+        const framesInRow = Math.min(columns, assets.length - row * columns);
+        if (framesInRow < 1) return undefined;
+        const stripWidth = framesInRow * cellWidth + (framesInRow - 1) * options.gap;
+        return {
+          input: filmStockSvg(stripWidth, cellHeight, options.filmSize, options.filmDate),
+          left: options.gap,
+          top: options.gap + row * (cellHeight + options.gap)
+        };
+      }).filter((item): item is NonNullable<typeof item> => Boolean(item))
+    : [];
+  const frameComposites = processed.flatMap((input, index) => {
+    const left = options.gap + (index % columns) * (cellWidth + options.gap);
+    const top = options.gap + Math.floor(index / columns) * (cellHeight + options.gap);
+    if (options.base !== 'film-stock') return [{ input, left, top }];
+    const filmEdge = Math.round(cellHeight * (options.filmSize !== '120' ? 0.14 : 0.09));
+    const imageInset = Math.max(4, Math.round(cellWidth * 0.018));
+    if (options.filmSize === '135-perf') {
+      return [{ input, left: left + imageInset, top: top + filmEdge }];
+    }
+    return [
+      { input: filmStockSvg(cellWidth, cellHeight, options.filmSize, options.filmDate), left, top },
+      { input, left: left + imageInset, top: top + filmEdge }
+    ];
+  });
+  const composites = [...continuousStock, ...frameComposites];
+  const transparent = options.base === 'film-stock' && options.format === 'png';
+  let output = sharp({ create: transparent
+    ? { width: options.width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } }
+    : { width: options.width, height, channels: 3, background }
+  }).composite(composites);
   output = options.format === 'png' ? output.png({ compressionLevel: 8 }) : output.jpeg({ quality: 92, chromaSubsampling: '4:4:4' });
   return { data: await output.toBuffer(), columns, rows, metadataWarnings };
 }

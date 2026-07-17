@@ -42,7 +42,8 @@ Features include:
 - Balanced automatic grids or fixed row and column counts.
 - Default, true-to-ratio, and filmic composition methods.
 - Full-color and black-and-white rendering.
-- Warm white and black canvases.
+- Warm white, middle gray, and black canvases.
+- Optional transparent 135 with continuous perforated row strips, 135 without perfs, or 120 film-stock styles with dated edge markings.
 - Adjustable output resolution with JPEG and PNG export.
 - In-page preview before download.
 - Metadata fallback warnings for incomplete Immich assets.
@@ -59,7 +60,7 @@ Features include:
 - **True to ratio** fits the complete image inside its tile using Immich dimensions and EXIF orientation, so portrait and landscape photographs are not cropped.
 - **Filmic** preserves the full frame and turns portrait photographs sideways, like reading portrait exposures on a strip of film. Upside-down 180° frames are normalized to 0°, and 270° frames are normalized to the same 90° reading direction as other portrait frames.
 
-True-to-ratio and filmic generation report how many assets are missing dimensions or orientation metadata. Those assets use a safe fit-based fallback instead of aborting the sheet.
+True-to-ratio and filmic generation report how many assets are missing dimensions or orientation metadata. Filmic mode safely falls back to the rendered thumbnail dimensions to detect portrait frames, while true-to-ratio fitting prevents incomplete metadata from aborting the sheet.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
