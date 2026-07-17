@@ -60,7 +60,8 @@ const sheetSchema = z.object({
   format: z.enum(['jpeg', 'png']).default('jpeg'),
   width: z.number().int().min(600).max(8000).default(2400),
   gap: z.number().int().min(0).max(100).default(16),
-  background: z.enum(['white', 'black']).default('white')
+  background: z.enum(['white', 'black']).default('white'),
+  method: z.enum(['default', 'true-ratio', 'filmic']).default('default')
 });
 
 app.post('/api/sheets', async (req, res, next) => {
@@ -83,10 +84,12 @@ app.post('/api/sheets', async (req, res, next) => {
       'Content-Type': input.format === 'jpeg' ? 'image/jpeg' : 'image/png',
       'Content-Disposition': `attachment; filename="${safeName}-contact-sheet.${extension}"`,
       'X-Contact-Sheet-Grid': `${result.columns}x${result.rows}`,
+      'X-Contact-Sheet-Metadata-Warnings': String(result.metadataWarnings),
       'Cache-Control': 'no-store'
     });
     console.log(JSON.stringify({ level: 'info', event: 'sheet_completed', requestId: res.locals.requestId,
-      albumId: input.albumId, assetCount: assets.length, grid: `${result.columns}x${result.rows}`, bytes: result.data.length }));
+      albumId: input.albumId, assetCount: assets.length, grid: `${result.columns}x${result.rows}`,
+      method: input.method, metadataWarnings: result.metadataWarnings, bytes: result.data.length }));
     res.send(result.data);
   } catch (error) { next(error); }
 });

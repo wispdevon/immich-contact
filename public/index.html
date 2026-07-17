@@ -35,8 +35,20 @@
       </section>
 
       <section class="options-grid">
-        <div class="panel option-panel">
+        <div class="panel method-panel">
           <div class="step">02</div>
+          <fieldset>
+            <legend>Composition method</legend>
+            <div class="method-options">
+              <label><input type="radio" name="method" value="default" checked><span><b>Default</b><small>Crop every frame to a consistent 4:3 tile.</small></span></label>
+              <label><input type="radio" name="method" value="true-ratio"><span><b>True to ratio</b><small>Show the complete image at its original aspect ratio.</small></span></label>
+              <label><input type="radio" name="method" value="filmic"><span><b>Filmic</b><small>Keep the full frame and turn portrait shots sideways.</small></span></label>
+            </div>
+            <p class="hint">True-ratio methods use Immich image dimensions and EXIF orientation.</p>
+          </fieldset>
+        </div>
+        <div class="panel option-panel">
+          <div class="step">03</div>
           <fieldset>
             <legend>Grid</legend>
             <div class="segmented">
@@ -52,7 +64,7 @@
           </fieldset>
         </div>
         <div class="panel option-panel">
-          <div class="step">03</div>
+          <div class="step">04</div>
           <fieldset>
             <legend>Appearance</legend>
             <div class="segmented">
@@ -67,7 +79,7 @@
           </fieldset>
         </div>
         <div class="panel option-panel">
-          <div class="step">04</div>
+          <div class="step">05</div>
           <fieldset>
             <legend>Output</legend>
             <div class="segmented">

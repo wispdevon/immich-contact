@@ -7,7 +7,14 @@ export type Album = {
   updatedAt?: string;
   endDate?: string | null;
 };
-export type Asset = { id: string; type: string; originalFileName?: string };
+export type Asset = {
+  id: string;
+  type: string;
+  originalFileName?: string;
+  width?: number | null;
+  height?: number | null;
+  exifInfo?: { orientation?: string | null } | null;
+};
 export type AlbumDetail = Album & { assets: Asset[] };
 
 export class ImmichApiError extends Error {
@@ -54,7 +61,7 @@ export class ImmichClient {
       const response = await this.request('/search/metadata', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ albumIds: [id], page, size: 500 })
+        body: JSON.stringify({ albumIds: [id], page, size: 500, withExif: true })
       });
       const result = (await response.json()) as {
         assets?: { items?: Asset[]; nextPage?: string | number | null };

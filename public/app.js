@@ -80,7 +80,11 @@ form.addEventListener('submit', async (event) => {
     download.href = previewUrl;
     download.download = filename;
     const grid = response.headers.get('x-contact-sheet-grid') || '';
-    previewMeta.textContent = `${grid} grid · ${(blob.size / 1024 / 1024).toFixed(1)} MB · ${payload.format.toUpperCase()}`;
+    const warningCount = Number(response.headers.get('x-contact-sheet-metadata-warnings') || 0);
+    const warning = warningCount
+      ? ` · ⚠ ${warningCount} image${warningCount === 1 ? '' : 's'} missing dimensions or orientation metadata; fallback used`
+      : '';
+    previewMeta.textContent = `${grid} grid · ${(blob.size / 1024 / 1024).toFixed(1)} MB · ${payload.format.toUpperCase()} · ${payload.method}${warning}`;
     previewPanel.hidden = false;
     status.textContent = 'Preview generated successfully.';
     previewPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
