@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import { createSheet, type SheetOptions } from '../src/sheet.js';
+import { createSheet, filmStockSvg, type SheetOptions } from '../src/sheet.js';
 
 const thumbnail = await sharp({ create: { width: 200, height: 300, channels: 3, background: '#cc4422' } })
   .jpeg()
@@ -61,4 +61,19 @@ test('perforated 135 stock stays continuous between columns', async () => {
   const columnGapX = 12 + cellWidth + 6;
   const middleY = Math.floor(info.height / 2);
   assert.ok(data[(middleY * info.width + columnGapX) * 4 + 3] > 0, 'film should span the column gap');
+});
+
+test('135 perforation cadence stays fixed when export resolution changes', () => {
+  const small = filmStockSvg(600, 216, '135-perf', undefined, 2).toString();
+  const large = filmStockSvg(1200, 432, '135-perf', undefined, 2).toString();
+  const positions = (svg: string) => [...svg.matchAll(/<rect x="(\d+)" y="\d+" width="\d+" height="\d+" rx="\d+" fill="#eee9da"/g)]
+    .map((match) => Number(match[1]));
+  const smallPositions = positions(small);
+  const largePositions = positions(large);
+
+  assert.equal(smallPositions.length, 32, 'two rows of eight perforations per frame');
+  assert.equal(largePositions.length, smallPositions.length, 'resolution must not change perforation count');
+  for (let index = 0; index < smallPositions.length; index++) {
+    assert.ok(Math.abs(largePositions[index] - smallPositions[index] * 2) <= 1, 'perforations should scale proportionally');
+  }
 });

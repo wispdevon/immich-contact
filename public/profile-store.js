@@ -108,8 +108,18 @@ async function passkeyOutput(credentialId, salt) {
     }
   });
   const output = credential?.getClientExtensionResults?.().prf?.results?.first;
-  if (!output) throw new Error('This browser or passkey provider does not support encrypted profile unlock (WebAuthn PRF)');
-  return output;
+  return output || null;
+}
+
+async function verifyPasskey(credentialId) {
+  const credential = await navigator.credentials.get({
+    publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials: [{ type: 'public-key', id: base64UrlToBytes(credentialId) }],
+      userVerification: 'required', timeout: 60_000
+    }
+  });
+  if (!credential) throw new Error('Passkey verification was cancelled');
 }
 
 export const profileStore = {
@@ -142,7 +152,7 @@ export const profileStore = {
 
   async credentials(record) {
     if (!record) return null;
-    if (record.protection === 'passkey') {
+    if (record.protection === 'passkey' || record.protection === 'passkey-device') {
       if (!unlocked.has(record.id)) throw new PasskeyRequiredError();
       return unlocked.get(record.id);
     }
@@ -150,9 +160,16 @@ export const profileStore = {
   },
 
   async unlock(record) {
-    if (record.protection !== 'passkey') return this.credentials(record);
-    const output = await passkeyOutput(record.credentialId, record.prfSalt);
-    const credentials = await decrypt(record, await prfKey(output));
+    if (record.protection !== 'passkey' && record.protection !== 'passkey-device') return this.credentials(record);
+    let credentials;
+    if (record.protection === 'passkey') {
+      const output = await passkeyOutput(record.credentialId, record.prfSalt);
+      if (!output) throw new Error('This passkey no longer provides the WebAuthn PRF value used to encrypt this profile');
+      credentials = await decrypt(record, await prfKey(output));
+    } else {
+      await verifyPasskey(record.credentialId);
+      credentials = await decrypt(record, await localKey());
+    }
     unlocked.set(record.id, credentials);
     return credentials;
   },
@@ -178,12 +195,15 @@ export const profileStore = {
     });
     if (!created) throw new Error('Passkey creation was cancelled');
     const credentialId = bytesToBase64Url(created.rawId);
-    let output = created.getClientExtensionResults?.().prf?.results?.first;
-    if (!output) output = await passkeyOutput(credentialId, bytesToBase64Url(salt));
-    const sealed = await encrypt(credentials, await prfKey(output));
-    const updated = {
-      ...record, ...sealed, protection: 'passkey', credentialId, prfSalt: bytesToBase64Url(salt),
-      updatedAt: new Date().toISOString()
+    let output = created.getClientExtensionResults?.().prf?.results?.first || null;
+    if (!output && created.getClientExtensionResults?.().prf?.enabled !== false) {
+      output = await passkeyOutput(credentialId, bytesToBase64Url(salt));
+    }
+    const updated = output ? {
+      ...record, ...(await encrypt(credentials, await prfKey(output))), protection: 'passkey', credentialId,
+      prfSalt: bytesToBase64Url(salt), updatedAt: new Date().toISOString()
+    } : {
+      ...record, protection: 'passkey-device', credentialId, updatedAt: new Date().toISOString()
     };
     await put('profiles', updated);
     unlocked.set(record.id, credentials);

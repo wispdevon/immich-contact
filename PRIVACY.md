@@ -49,7 +49,7 @@ Operators may disclose information to service providers that help host, secure, 
 
 ## 7. Data Security
 
-Operator-configured Immich API keys are kept on the server. Visitor-provided API keys are encrypted at rest in browser IndexedDB using AES-GCM and are sent to the application server only when it proxies an authenticated request to the selected Immich server. Device-protected profiles use a non-extractable browser key. Passkey-protected profiles use WebAuthn PRF output to derive the encryption key; the passkey itself does not store the API key.
+Operator-configured Immich API keys are kept on the server. Visitor-provided API keys are encrypted at rest in browser IndexedDB using AES-GCM and are sent to the application server only when it proxies an authenticated request to the selected Immich server. Device-protected profiles use a non-extractable browser key. PRF-capable passkeys derive the encryption key from WebAuthn PRF output. If a passkey provider does not return PRF output, the passkey provides user verification while the non-extractable browser key continues to encrypt the profile. The passkey itself does not store the API key.
 
 Profile names, email addresses, server URLs, and profile images are stored unencrypted in IndexedDB so the profile picker can display them before unlock. Public deployments should require HTTPS and keep private-network connections disabled. API keys are excluded from application logs.
 

@@ -149,7 +149,7 @@ Never commit `.env`. Operator credentials remain server-side. Visitor-provided c
 
 Select the profile control in the header to add one or more Immich servers. After verifying the URL and API key, the app retrieves the current Immich user's name and profile image and saves the profile in IndexedDB. The API key is encrypted with a non-extractable AES-GCM device key before it is stored.
 
-“Add passkey” replaces device-key protection with a key derived through the WebAuthn PRF extension. The passkey does **not** contain the API key: it unlocks the encrypted record held in IndexedDB. Passkey protection therefore requires a browser and authenticator that support WebAuthn PRF, and clearing site data removes the encrypted profile. Browsers may sync the passkey, but this version does not sync its encrypted profile record between devices.
+“Add passkey” uses the strongest mode available. With WebAuthn PRF, it replaces device-key protection with an encryption key derived from the passkey. When a provider such as Bitwarden supplies a valid passkey but no PRF output, the app uses the passkey for user verification while retaining encryption with the browser's non-extractable device key. The passkey does **not** contain the API key. Clearing site data removes the encrypted profile, and this version does not sync the encrypted record between devices.
 
 ### Scripts
 

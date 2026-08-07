@@ -140,8 +140,8 @@ async function renderProfiles() {
   const profiles = await profileStore.list();
   profileList.innerHTML = `${defaultConnection?.configured ? `<div class="profile-row ${activeProfile ? '' : 'active'}"><span class="avatar-fallback">S</span><div class="profile-copy"><b>Server default</b><small>Configured by this deployment</small></div><div class="profile-actions"><button type="button" data-action="default">Use</button></div></div>` : ''}${profiles.map((profile) => `
     <div class="profile-row ${activeProfile?.id === profile.id ? 'active' : ''}" data-profile="${profile.id}">
-      <span class="avatar-fallback">${avatarMarkup(profile)}</span><div class="profile-copy"><b>${escapeHtml(profile.name)}</b><small>${escapeHtml(profile.url)}${profile.protection === 'passkey' ? ' · passkey protected' : ''}</small></div>
-      <div class="profile-actions"><button type="button" data-action="use" data-id="${profile.id}">${profile.protection === 'passkey' ? 'Unlock' : 'Use'}</button>${profile.protection !== 'passkey' ? `<button type="button" data-action="passkey" data-id="${profile.id}">Add passkey</button>` : ''}<button type="button" data-action="delete" data-id="${profile.id}">Delete</button></div>
+      <span class="avatar-fallback">${avatarMarkup(profile)}</span><div class="profile-copy"><b>${escapeHtml(profile.name)}</b><small>${escapeHtml(profile.url)}${profile.protection === 'passkey' ? ' · passkey encrypted' : profile.protection === 'passkey-device' ? ' · passkey verified' : ''}</small></div>
+      <div class="profile-actions"><button type="button" data-action="use" data-id="${profile.id}">${profile.protection !== 'device' ? 'Unlock' : 'Use'}</button>${profile.protection === 'device' ? `<button type="button" data-action="passkey" data-id="${profile.id}">Add passkey</button>` : ''}<button type="button" data-action="delete" data-id="${profile.id}">Delete</button></div>
     </div>`).join('')}`;
 }
 
@@ -183,7 +183,7 @@ profileList.addEventListener('click', async (event) => {
       if (!profile) return;
       if (target.dataset.action === 'delete') { await profileStore.delete(profile.id); if (activeProfile?.id === profile.id) activeProfile = null; await renderProfiles(); updateActiveProfileUi(); return; }
       if (target.dataset.action === 'passkey') { activeProfile = await profileStore.enablePasskey(profile); }
-      else { if (profile.protection === 'passkey') await profileStore.unlock(profile); activeProfile = profile; }
+      else { if (profile.protection !== 'device') await profileStore.unlock(profile); activeProfile = profile; }
       await profileStore.setActive(profile.id);
     }
     updateActiveProfileUi(); profileDialog.close(); await loadAlbums();

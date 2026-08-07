@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#151512">
   <title>Immich Contact Sheet</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="masthead">
-    <a class="brand" href="/" aria-label="Contact Sheet home"><span class="mark">CS</span><span>Contact Sheet</span></a>
+    <a class="brand" href="/" aria-label="Contact Sheet home"><img class="mark" src="/favicon.svg" width="32" height="32" alt=""><span>Contact Sheet</span></a>
     <button type="button" class="profile-button" id="profile-button"><span class="profile-avatar" id="profile-avatar">+</span><span id="connection-label">Choose Immich profile</span></button>
   </header>
   <dialog id="profile-dialog" class="profile-dialog">
@@ -25,7 +26,7 @@
       <p id="profile-status" class="hint" role="status"></p>
       <div class="dialog-actions"><button type="button" class="secondary-button" id="cancel-profile">Cancel</button><button type="submit"><span>Connect &amp; save</span><b>→</b></button></div>
     </form>
-    <p class="passkey-note">Passkey protection is optional and requires WebAuthn PRF support. The passkey unlocks encrypted local data; it does not contain your API key.</p>
+    <p class="passkey-note">Passkey protection is optional. PRF-capable providers derive the encryption key from your passkey; other providers, including some Bitwarden setups, verify the passkey before unlocking device-encrypted data. The passkey never contains your API key.</p>
   </dialog>
   <main>
     <section class="intro">

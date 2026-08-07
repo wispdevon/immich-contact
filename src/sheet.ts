@@ -16,14 +16,27 @@ export type SheetOptions = {
   filmDate?: string;
 };
 
-function filmStockSvg(width: number, height: number, size: '135-perf' | '135-no-perf' | '120', date?: string): Buffer {
+const PERFORATIONS_PER_135_FRAME = 8;
+
+export function filmStockSvg(
+  width: number,
+  height: number,
+  size: '135-perf' | '135-no-perf' | '120',
+  date?: string,
+  frameCount = 1
+): Buffer {
   const is135 = size !== '120';
   const edge = is135 ? Math.round(height * 0.14) : Math.round(height * 0.09);
-  const holeCount = Math.max(4, Math.floor(width / 70));
+  const holeCount = Math.max(PERFORATIONS_PER_135_FRAME, frameCount * PERFORATIONS_PER_135_FRAME);
+  const holePitch = width / holeCount;
+  const holeWidth = Math.max(4, Math.round(height * 0.08));
+  const holeHeight = Math.max(3, Math.round(height * 0.055));
+  const holeY = Math.round((edge - holeHeight) / 2);
   const registrationMarks = size === '135-perf'
     ? Array.from({ length: holeCount }, (_, index) => {
-        const x = Math.round(12 + index * ((width - 32) / Math.max(1, holeCount - 1)));
-        return `<rect x="${x}" y="6" width="24" height="${Math.max(7, edge - 12)}" rx="3" fill="#eee9da" fill-opacity=".92"/><rect x="${x}" y="${height - edge + 6}" width="24" height="${Math.max(7, edge - 12)}" rx="3" fill="#eee9da" fill-opacity=".92"/>`;
+        const x = Math.round((index + 0.5) * holePitch - holeWidth / 2);
+        const radius = Math.max(1, Math.round(holeHeight * 0.18));
+        return `<rect x="${x}" y="${holeY}" width="${holeWidth}" height="${holeHeight}" rx="${radius}" fill="#eee9da" fill-opacity=".92"/><rect x="${x}" y="${height - edge + holeY}" width="${holeWidth}" height="${holeHeight}" rx="${radius}" fill="#eee9da" fill-opacity=".92"/>`;
       }).join('')
     : size === '120'
       ? `<circle cx="13" cy="13" r="4" fill="#eee9da"/><circle cx="${width - 13}" cy="13" r="4" fill="#eee9da"/><circle cx="13" cy="${height - 13}" r="4" fill="#eee9da"/><circle cx="${width - 13}" cy="${height - 13}" r="4" fill="#eee9da"/>`
@@ -103,7 +116,7 @@ export async function createSheet(
         if (framesInRow < 1) return undefined;
         const stripWidth = framesInRow * cellWidth + (framesInRow - 1) * options.gap;
         return {
-          input: filmStockSvg(stripWidth, cellHeight, options.filmSize, options.filmDate),
+          input: filmStockSvg(stripWidth, cellHeight, options.filmSize, options.filmDate, framesInRow),
           left: options.gap,
           top: options.gap + row * (cellHeight + options.gap)
         };
